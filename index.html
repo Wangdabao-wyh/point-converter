@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="现货转换">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="现金点与货点实时双向转换工具">
+    <title>现金点与货点转换器</title>
+
+    <!-- PWA Manifest (inline via data URI) -->
+    <link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22%E7%8E%B0%E9%87%91%E7%82%B9%E4%B8%8E%E8%B4%A7%E7%82%B9%E8%BD%AC%E6%8D%A2%E5%99%A8%22%2C%22short_name%22%3A%22%E7%8E%B0%E8%B4%A7%E8%BD%AC%E6%8D%A2%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23667eea%22%2C%22theme_color%22%3A%22%23667eea%22%2C%22orientation%22%3A%22any%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%2520192%2520192'%253E%253Crect%2520width%3D'192'%2520height%3D'192'%2520rx%3D'40'%2520fill%3D'%2523667eea'%2F%253E%253Ctext%2520x%3D'96'%2520y%3D'120'%2520font-size%3D'80'%2520text-anchor%3D'middle'%2520fill%3D'white'%2520font-family%3D'sans-serif'%2520font-weight%3D'bold'%253E%25E2%2587%2585%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+
+    <!-- iOS图标 (inline SVG) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23667eea'/%3E%3Ctext x='90' y='72' font-size='36' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E现%E2%87%85货%3C/text%3E%3Ctext x='90' y='130' font-size='28' text-anchor='middle' fill='rgba(255,255,255,0.9)' font-family='sans-serif'%3E点数转换%3C/text%3E%3C/svg%3E">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            font-size: 16px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            /* iOS safe area */
+            padding-top: max(16px, env(safe-area-inset-top));
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 28px 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 420px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: clamp(20px, 5vw, 24px);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 24px;
+        }
+
+        .input-card {
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .input-card:focus-within {
+            background: #f0f4ff;
+            box-shadow: 0 0 0 2px #667eea;
+        }
+
+        .input-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .input-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #555;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .input-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .cash-icon {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .goods-icon {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .unit-badge {
+            font-size: 12px;
+            color: #888;
+            background: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 16px 40px 16px 16px;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            font-size: clamp(20px, 6vw, 28px);
+            font-weight: 600;
+            text-align: center;
+            background: white;
+            color: #333;
+            transition: all 0.3s ease;
+            outline: none;
+            -webkit-appearance: none;
+            -moz-appearance: textfield;
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input:focus {
+            border-color: #667eea;
+        }
+
+        input::placeholder {
+            color: #ccc;
+            font-weight: 400;
+        }
+
+        input.error {
+            color: #e74c3c;
+            border-color: #e74c3c;
+        }
+
+        .percent-sign {
+            position: absolute;
+            right: 16px;
+            color: #888;
+            font-size: 18px;
+            font-weight: 500;
+            pointer-events: none;
+        }
+
+        .arrow-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 8px 0;
+            position: relative;
+        }
+
+        .arrow {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .arrow-line {
+            position: absolute;
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(to bottom, #e0e0e0, #667eea, #e0e0e0);
+            z-index: -1;
+        }
+
+        .clear-btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 12px;
+            color: #666;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            -webkit-tap-highlight-color: rgba(0,0,0,0.1);
+        }
+
+        .clear-btn:active {
+            transform: scale(0.98);
+            background: #e0e0e0;
+        }
+
+        .formula {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+
+        .formula-title {
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .formula-item {
+            font-size: 12px;
+            color: #555;
+            margin: 6px 0;
+            font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 8px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .tips {
+            margin-top: 16px;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #fff9e6 0%, #fff3cd 100%);
+            border-radius: 10px;
+            border-left: 3px solid #ffc107;
+        }
+
+        .tips-text {
+            font-size: 12px;
+            color: #856404;
+            line-height: 1.5;
+        }
+
+        .example-box {
+            margin-top: 12px;
+            padding: 10px 14px;
+            background: #e8f4f8;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #0066cc;
+        }
+
+        /* 安装提示横幅 */
+        .install-banner {
+            display: none;
+            margin-top: 16px;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            color: white;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .install-banner:active {
+            transform: scale(0.98);
+        }
+
+        .install-banner .install-text {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .install-banner .install-sub {
+            font-size: 11px;
+            opacity: 0.8;
+            margin-top: 4px;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                padding: 40px;
+            }
+
+            .input-card {
+                padding: 24px;
+            }
+
+            .clear-btn:hover {
+                background: #e0e0e0;
+            }
+
+            .clear-btn:active {
+                transform: none;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .container {
+                padding: 20px 16px;
+            }
+
+            .input-card {
+                padding: 16px;
+            }
+
+            input[type="number"] {
+                padding: 14px 36px 14px 14px;
+            }
+        }
+
+        @media (max-height: 500px) and (orientation: landscape) {
+            body {
+                align-items: flex-start;
+                padding-top: 20px;
+                padding-bottom: 20px;
+            }
+
+            .container {
+                max-width: 500px;
+            }
+
+            .input-card {
+                padding: 16px;
+            }
+        }
+
+        /* standalone 模式下（从桌面图标打开时）隐藏安装提示 */
+        @media (display-mode: standalone) {
+            .install-banner {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>现金点与货点转换器</h1>
+        <p class="subtitle">输入百分比数值，自动双向转换</p>
+
+        <div class="input-card">
+            <div class="input-header">
+                <div class="input-label">
+                    <span class="input-icon cash-icon">现</span>
+                    现金点
+                </div>
+                <span class="unit-badge">0% ~ 99.99%</span>
+            </div>
+            <div class="input-wrapper">
+                <input 
+                    type="number" 
+                    id="cashPoint" 
+                    placeholder="0" 
+                    step="0.01"
+                    min="0"
+                    max="99.99"
+                    inputmode="decimal"
+                    autocomplete="off"
+                >
+                <span class="percent-sign">%</span>
+            </div>
+        </div>
+
+        <div class="arrow-container">
+            <div class="arrow-line"></div>
+            <div class="arrow">⇅</div>
+        </div>
+
+        <div class="input-card">
+            <div class="input-header">
+                <div class="input-label">
+                    <span class="input-icon goods-icon">货</span>
+                    货点
+                </div>
+                <span class="unit-badge">≥ 0%</span>
+            </div>
+            <div class="input-wrapper">
+                <input 
+                    type="number" 
+                    id="goodsPoint" 
+                    placeholder="0" 
+                    step="0.01"
+                    min="0"
+                    inputmode="decimal"
+                    autocomplete="off"
+                >
+                <span class="percent-sign">%</span>
+            </div>
+        </div>
+
+        <button class="clear-btn" onclick="clearAll()">清空重置</button>
+
+        <div class="formula">
+            <div class="formula-title">换算公式</div>
+            <div class="formula-item">现金点 = 1 - 1/(1 + 货点)</div>
+            <div class="formula-item">货点 = 1/(1 - 现金点) - 1</div>
+        </div>
+
+        <div class="example-box">
+            <strong>示例：</strong>现金点 10% → 货点 ≈ 11.11%&nbsp;&nbsp;|&nbsp;&nbsp;货点 50% → 现金点 ≈ 33.33%
+        </div>
+
+        <div class="tips">
+            <p class="tips-text">直接输入百分比数字即可，如输入 10 代表 10%</p>
+        </div>
+
+        <div class="install-banner" id="installBanner" onclick="installApp()">
+            <div class="install-text">📲 添加到主屏幕</div>
+            <div class="install-sub">像 App 一样使用，离线也能用</div>
+        </div>
+    </div>
+
+    <script>
+        const cashInput = document.getElementById('cashPoint');
+        const goodsInput = document.getElementById('goodsPoint');
+        let isCalculating = false;
+
+        // 现金点 -> 货点
+        cashInput.addEventListener('input', function() {
+            if (isCalculating) return;
+            isCalculating = true;
+
+            const value = this.value.trim();
+            this.classList.remove('error');
+
+            if (value === '') {
+                goodsInput.value = '';
+                goodsInput.classList.remove('error');
+                isCalculating = false;
+                return;
+            }
+
+            const cashPercent = parseFloat(value);
+            
+            if (isNaN(cashPercent)) {
+                this.classList.add('error');
+                isCalculating = false;
+                return;
+            }
+            
+            if (cashPercent >= 100) {
+                this.classList.add('error');
+                goodsInput.value = '';
+                goodsInput.classList.add('error');
+                isCalculating = false;
+                return;
+            }
+            
+            if (cashPercent < 0) {
+                this.classList.add('error');
+                goodsInput.value = '';
+                goodsInput.classList.add('error');
+                isCalculating = false;
+                return;
+            }
+
+            const cashDecimal = cashPercent / 100;
+            const goodsPercent = (1 / (1 - cashDecimal) - 1) * 100;
+            goodsInput.value = formatNumber(goodsPercent);
+            goodsInput.classList.remove('error');
+
+            isCalculating = false;
+        });
+
+        // 货点 -> 现金点
+        goodsInput.addEventListener('input', function() {
+            if (isCalculating) return;
+            isCalculating = true;
+
+            const value = this.value.trim();
+            this.classList.remove('error');
+
+            if (value === '') {
+                cashInput.value = '';
+                cashInput.classList.remove('error');
+                isCalculating = false;
+                return;
+            }
+
+            const goodsPercent = parseFloat(value);
+            
+            if (isNaN(goodsPercent)) {
+                this.classList.add('error');
+                isCalculating = false;
+                return;
+            }
+            
+            if (goodsPercent < 0) {
+                this.classList.add('error');
+                cashInput.value = '';
+                cashInput.classList.add('error');
+                isCalculating = false;
+                return;
+            }
+
+            const goodsDecimal = goodsPercent / 100;
+            const cashPercent = (1 - 1 / (1 + goodsDecimal)) * 100;
+            cashInput.value = formatNumber(cashPercent);
+            cashInput.classList.remove('error');
+
+            isCalculating = false;
+        });
+
+        function formatNumber(num) {
+            let formatted = parseFloat(num.toFixed(2));
+            if (formatted > 10000) {
+                formatted = parseFloat(num.toPrecision(4));
+            }
+            return formatted;
+        }
+
+        function clearAll() {
+            cashInput.value = '';
+            goodsInput.value = '';
+            cashInput.classList.remove('error');
+            goodsInput.classList.remove('error');
+            cashInput.focus();
+        }
+
+        // 隐藏 number input 的 spin button (部分安卓)
+        [cashInput, goodsInput].forEach(input => {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Tab' || 
+                    e.key === 'Escape' || e.key === 'Enter' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' ||
+                    (e.key === 'a' && (e.ctrlKey || e.metaKey)) || 
+                    (e.key === 'c' && (e.ctrlKey || e.metaKey)) ||
+                    (e.key === 'v' && (e.ctrlKey || e.metaKey)) || 
+                    (e.key === 'x' && (e.ctrlKey || e.metaKey)) ||
+                    (e.key === 'z' && (e.ctrlKey || e.metaKey))) {
+                    return;
+                }
+                
+                if (!/^[0-9.]$/.test(e.key)) {
+                    e.preventDefault();
+                    return;
+                }
+
+                if (e.key === '.' && this.value.includes('.')) {
+                    e.preventDefault();
+                    return;
+                }
+            });
+        });
+
+        window.addEventListener('load', function() {
+            cashInput.focus();
+        });
+
+        // ========== PWA 安装功能 ==========
+        let deferredPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBanner').style.display = 'block';
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((result) => {
+                    deferredPrompt = null;
+                    document.getElementById('installBanner').style.display = 'none';
+                });
+            } else {
+                // iOS 或不支持 PWA 安装的浏览器
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+                if (isIOS) {
+                    alert('iOS 添加方法：\n\n1. 在 Safari 中打开此页面\n2. 点击底部分享按钮 ⬆️\n3. 选择「添加到主屏幕」');
+                } else {
+                    alert('添加方法：\n\n点击浏览器菜单 ⋮\n选择「添加到主屏幕」');
+                }
+            }
+        }
+
+        // 检测是否在浏览器中且未安装为 App
+        window.addEventListener('load', () => {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+            if (!isStandalone && !deferredPrompt) {
+                // 对于不触发 beforeinstallprompt 的浏览器，也显示手动安装提示
+                setTimeout(() => {
+                    const banner = document.getElementById('installBanner');
+                    if (banner.style.display !== 'block') {
+                        banner.style.display = 'block';
+                    }
+                }, 2000);
+            }
+        });
+
+        // ========== 内联 Service Worker（离线缓存）==========
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                const CACHE_NAME = 'point-converter-v1';
+                self.addEventListener('install', e => {
+                    self.skipWaiting();
+                });
+                self.addEventListener('activate', e => {
+                    e.waitUntil(clients.claim());
+                });
+                self.addEventListener('fetch', e => {
+                    e.respondWith(
+                        caches.match(e.request).then(r => {
+                            return r || fetch(e.request).then(response => {
+                                const clone = response.clone();
+                                caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
+                                return response;
+                            });
+                        }).catch(() => caches.match(e.request))
+                    );
+                });
+            `;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(blob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+    </script>
+</body>
+</html>
